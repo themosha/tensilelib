@@ -850,6 +850,26 @@ public:
     }
 };
 
+// A function called through its schema. Dialect parsers that read TRIM, CEIL and other keywords with a
+// special form speculatively can cost twice as much per level when the name is qualified.
+class QualifiedTrim : public UnaryFunction {
+public:
+    QualifiedTrim() : UnaryFunction("pg_catalog.trim", "'x'") {}
+
+    void SelfTest(ITestComparer *cmp) override {
+        cmp->ExpectEq("select pg_catalog.trim(pg_catalog.trim('x'))", GenerateSQL(2));
+    }
+};
+
+class QualifiedCeil : public UnaryFunction {
+public:
+    QualifiedCeil() : UnaryFunction("pg_catalog.ceil", "1.5") {}
+
+    void SelfTest(ITestComparer *cmp) override {
+        cmp->ExpectEq("select pg_catalog.ceil(pg_catalog.ceil(1.5))", GenerateSQL(2));
+    }
+};
+
 class Trim : public ISQLFeature {
 public:
     std::string name() override { return "trim"; }
@@ -1962,6 +1982,8 @@ std::vector<std::unique_ptr<ISQLFeature>> GetBuiltinFeatures() {
     features.emplace_back(std::make_unique<TextConcat>());
     features.emplace_back(std::make_unique<ArrayConcat>());
     features.emplace_back(std::make_unique<Abs>());
+    features.emplace_back(std::make_unique<QualifiedTrim>());
+    features.emplace_back(std::make_unique<QualifiedCeil>());
     features.emplace_back(std::make_unique<Repeat>());
     features.emplace_back(std::make_unique<Replace>());
     features.emplace_back(std::make_unique<LPad>());
